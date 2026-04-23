@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - GETPROFIT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+    body { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); min-height: 100vh; color: #fff; }
+    .dashboard { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .logo { font-size: 28px; font-weight: 700; color: #00d4ff; text-decoration: none; }
+    .user-info { display: flex; align-items: center; gap: 15px; }
+    .logout-btn { background: rgba(255,255,255,0.1); color: #fff; padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; }
+    .dashboard-content { padding: 40px 0; }
+    .balance-card { background: linear-gradient(135deg, #00d4ff, #0099cc); border-radius: 16px; padding: 30px; margin-bottom: 30px; }
+    .balance-card h2 { color: #1a1a2e; font-size: 18px; }
+    .balance-card .amount { color: #1a1a2e; font-size: 42px; font-weight: 700; margin-top: 10px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+    .card { background: rgba(255,255,255,0.05); border-radius: 16px; padding: 25px; border: 1px solid rgba(255,255,255,0.1); }
+    .card h3 { margin-bottom: 20px; color: #00d4ff; }
+    .packages-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+    .package-item { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; cursor: pointer; border: 2px solid transparent; transition: all 0.3s; }
+    .package-item:hover { border-color: #00d4ff; }
+    .package-item.selected { border-color: #4ade80; background: rgba(74,222,128,0.1); }
+    .package-item.disabled { opacity: 0.5; cursor: not-allowed; }
+    .package-item .name { font-weight: 600; margin-top: 8px; }
+    .package-item .price { color: #00d4ff; font-size: 18px; font-weight: 700; }
+    .package-item .profit { color: #4ade80; font-size: 13px; }
+    .package-item img { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; }
+    .payment-section { margin-top: 30px; }
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; margin-bottom: 8px; }
+    .form-group input, .form-group select { width: 100%; padding: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #fff; }
+    .btn { background: linear-gradient(135deg, #00d4ff, #0099cc); color: #1a1a2e; padding: 12px 25px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,212,255,0.3); }
+    .btn-green { background: linear-gradient(135deg, #4ade80, #22c55e); }
+    .payment-info-box { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+    .payment-info-box code { color: #ffcc00; font-size: 20px; font-weight: 700; }
+    .table { width: 100%; border-collapse: collapse; }
+    .table th, .table td { padding: 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .table th { color: rgba(255,255,255,0.6); font-weight: 500; }
+    .status { padding: 5px 10px; border-radius: 5px; font-size: 12px; }
+    .status.pending { background: rgba(255,200,0,0.2); color: #ffc800; }
+    .status.approved { background: rgba(74,222,128,0.2); color: #4ade80; }
+    .error, .success { padding: 12px; border-radius: 8px; margin-bottom: 20px; display: none; }
+    .error { background: rgba(255,0,0,0.2); color: #ff6b6b; }
+    .success { background: rgba(74,222,128,0.2); color: #4ade80; }
+    .info-text { font-size: 14px; color: rgba(255,255,255,0.7); margin-bottom: 15px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <header>
+      <a href="/" class="logo">GETPROFIT</a>
+      <div class="user-info">
+        <span id="userName"></span>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+      </div>
+    </header>
+    <div class="dashboard-content">
+      <div class="balance-card">
+        <h2>Your Balance</h2>
+        <div class="amount"><span id="balance">0</span> RWF</div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Deposit Funds</h3>
+          <div class="error" id="depError"></div>
+          <div class="success" id="depSuccess"></div>
+          <div class="form-group">
+            <label>Amount to Deposit (RWF)</label>
+            <input type="number" id="depAmountInput" placeholder="Enter amount">
+          </div>
+          <div class="payment-info-box" id="depPaymentInfo" style="display:none;">
+            <p style="margin-bottom:10px;">Transfer <span id="depAmountDisplay" style="color:#00d4ff;font-weight:700;font-size:20px;"></span> RWF to:</p>
+            <p>Payment Code: <code>1261484</code></p>
+            <p>Account Name: Placide</p>
+            <p style="margin-top:10px;color:#ff6b6b;">Upload proof after transferring</p>
+          </div>
+          <div class="form-group" id="depProofGroup" style="display:none;">
+            <label>Payment Proof (screenshot)</label>
+            <input type="file" name="proof" accept="image/*" required>
+          </div>
+          <button type="button" class="btn btn-green" id="depBtn">Continue</button>
+        </div>
+      </div>
+
+      <div class="card payment-section">
+        <h3>Purchase Vehicle Package</h3>
+        <p class="info-text">Select a package below. Your balance must be enough to cover the price.</p>
+        <div class="error" id="pkgError"></div>
+        <div class="success" id="pkgSuccess"></div>
+        <div class="packages-grid" id="packagesGrid"></div>
+        <button type="button" class="btn" id="pkgBtn" style="margin-top:20px;">Purchase Selected</button>
+      </div>
+
+      <div class="card">
+        <h3>My Packages</h3>
+        <table class="table" id="packagesTable">
+          <thead><tr><th>Package</th><th>Price</th><th>Profit</th><th>Duration</th><th>Status</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top: 30px;">
+        <h3>Payment History</h3>
+        <table class="table" id="paymentsTable">
+          <thead><tr><th>Amount</th><th>Type</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card payment-section">
+        <h3>Withdraw Earnings</h3>
+        <div class="error" id="withdrawError"></div>
+        <div class="success" id="withdrawSuccess"></div>
+        <form id="withdrawForm">
+          <div class="grid">
+            <div class="form-group">
+              <label>Amount (RWF)</label>
+              <input type="number" name="amount" required placeholder="Enter amount">
+            </div>
+            <div class="form-group">
+              <label>Phone (MTN/Moov)</label>
+              <input type="tel" name="phone" required placeholder="Enter phone number">
+            </div>
+          </div>
+          <button type="submit" class="btn">Withdraw</button>
+        </form>
+        <h4 style="margin-top: 20px; color: #00d4ff;">Withdrawal History</h4>
+        <table class="table" id="withdrawalsTable">
+          <thead><tr><th>Amount</th><th>Phone</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script>
+    let token = localStorage.getItem('token');
+    if (!token) window.location.href = '/login';
+    let user = JSON.parse(localStorage.getItem('user'));
+    document.getElementById('userName').textContent = user.name;
+    let selectedPackage = null;
+    let selectedPackagePrice = 0;
+    let allPackages = [];
+    let currentBalance = 0;
+
+    async function fetchData() {
+      const headers = { 'Authorization': 'Bearer ' + token };
+      const [balanceRes, packagesRes, allPackagesRes, paymentsRes] = await Promise.all([
+        fetch('/api/balance', { headers }),
+        fetch('/api/my-packages', { headers }),
+        fetch('/api/packages', { headers }),
+        fetch('/api/my-payments', { headers })
+      ]);
+      const balanceData = await balanceRes.json();
+      currentBalance = balanceData.balance || 0;
+      document.getElementById('balance').textContent = currentBalance;
+      
+      const myPackages = await packagesRes.json();
+      const packagesTable = document.querySelector('#packagesTable tbody');
+      packagesTable.innerHTML = myPackages.map(p => `<tr><td>${p.name}</td><td>${p.price}</td><td>${p.profit_amount}</td><td>${p.duration_days} days</td><td>${p.status}</td></tr>`).join('');
+      
+      allPackages = await allPackagesRes.json();
+      const carImages = [
+        'https://images.unsplash.com/photo-1502877338535-766e1452684a?w=400',
+        'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=400',
+        'https://images.unsplash.com/photo-1542362567-b07e54358753?w=400',
+        'https://images.unsplash.com/photo-1555215695-3004980ad54e?w=400',
+        'https://images.unsplash.com/photo-1617788138017-80ad40651399?w=400',
+        'https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=400'
+      ];
+      document.getElementById('packagesGrid').innerHTML = allPackages.map((p, i) => {
+        const canAfford = currentBalance >= p.price;
+        return `<div class="package-item ${canAfford ? '' : 'disabled'}" id="pkg-${p.id}" onclick="selectPackage(${p.id}, '${p.name}', ${p.price}, ${canAfford})">
+          <img src="${carImages[i] || carImages[0]}" alt="${p.name}">
+          <div class="name">${p.name}</div>
+          <div class="price">${p.price} RWF</div>
+          <div class="profit">+${p.profit_amount} RWF in ${p.duration_days} days</div>
+          <div style="color:#ff6b6b;font-size:12px;margin-top:5px;">${canAfford ? 'Available' : 'Insufficient balance'}</div>
+        </div>`;
+      }).join('');
+      
+      const payments = await paymentsRes.json();
+      document.querySelector('#paymentsTable tbody').innerHTML = payments.map(pay => `<tr><td>${pay.amount}</td><td>${pay.payment_type}</td><td><span class="status ${pay.status}">${pay.status}</span></td><td>${new Date(pay.created_at).toLocaleDateString()}</td></tr>`).join('');
+    }
+
+    function selectPackage(id, name, price, canAfford) {
+      if (!canAfford) {
+        document.getElementById('pkgError').textContent = 'Insufficient balance! Deposit more money to buy this package.';
+        document.getElementById('pkgError').style.display = 'block';
+        return;
+      }
+      document.getElementById('pkgError').style.display = 'none';
+      selectedPackage = id;
+      selectedPackagePrice = price;
+      document.querySelectorAll('.package-item').forEach(el => el.classList.remove('selected'));
+      document.getElementById('pkg-' + id).classList.add('selected');
+      document.getElementById('pkgSuccess').textContent = `Selected: ${name} - ${price} RWF`;
+      document.getElementById('pkgSuccess').style.display = 'block';
+    }
+
+    let depAmount = 0;
+
+    function showDepPayment() {
+      const amtInput = document.getElementById('depAmountInput');
+      depAmount = parseInt(amtInput.value);
+      if (!depAmount || depAmount <= 0) {
+        document.getElementById('depError').textContent = 'Please enter a valid amount';
+        document.getElementById('depError').style.display = 'block';
+        return;
+      }
+      document.getElementById('depPaymentInfo').style.display = 'block';
+      document.getElementById('depAmountDisplay').textContent = depAmount;
+      document.getElementById('depProofGroup').style.display = 'block';
+      document.getElementById('depBtn').textContent = 'Confirm Deposit';
+      document.getElementById('depError').style.display = 'none';
+    }
+
+    async function submitDep() {
+      const proofInput = document.querySelector('#depProofGroup input');
+      if (!proofInput.files[0]) {
+        document.getElementById('depError').textContent = 'Please upload payment proof';
+        document.getElementById('depError').style.display = 'block';
+        return;
+      }
+      const formData = new FormData();
+      formData.append('amount', depAmount);
+      formData.append('payment_code', '1261484');
+      formData.append('proof', proofInput.files[0]);
+      try {
+        const res = await fetch('/api/deposit', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token },
+          body: formData
+        });
+        const result = await res.json();
+        if (res.ok) {
+          document.getElementById('depSuccess').textContent = result.message;
+          document.getElementById('depSuccess').style.display = 'block';
+          depAmount = 0;
+          document.getElementById('depPaymentInfo').style.display = 'none';
+          document.getElementById('depProofGroup').style.display = 'none';
+          document.getElementById('depBtn').textContent = 'Continue';
+          fetchData();
+        } else {
+          document.getElementById('depError').textContent = result.error;
+          document.getElementById('depError').style.display = 'block';
+        }
+      } catch (err) {
+        document.getElementById('depError').textContent = 'Deposit failed';
+        document.getElementById('depError').style.display = 'block';
+      }
+    }
+
+    document.getElementById('depBtn').addEventListener('click', () => {
+      if (document.getElementById('depBtn').textContent === 'Continue') {
+        showDepPayment();
+      } else {
+        submitDep();
+      }
+    });
+
+    document.getElementById('pkgBtn').addEventListener('click', async () => {
+      if (!selectedPackage) {
+        document.getElementById('pkgError').textContent = 'Please select a package first';
+        document.getElementById('pkgError').style.display = 'block';
+        return;
+      }
+      if (currentBalance < selectedPackagePrice) {
+        document.getElementById('pkgError').textContent = 'Insufficient balance! Deposit more money to buy this package.';
+        document.getElementById('pkgError').style.display = 'block';
+        return;
+      }
+      try {
+        const res = await fetch('/api/buy-package-balance', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ package_id: selectedPackage })
+        });
+        const result = await res.json();
+        if (res.ok) {
+          document.getElementById('pkgSuccess').textContent = result.message;
+          document.getElementById('pkgSuccess').style.display = 'block';
+          selectedPackage = null;
+          document.querySelectorAll('.package-item').forEach(el => el.classList.remove('selected'));
+          fetchData();
+        } else {
+          document.getElementById('pkgError').textContent = result.error;
+          document.getElementById('pkgError').style.display = 'block';
+        }
+      } catch (err) {
+        document.getElementById('pkgError').textContent = 'Purchase failed';
+        document.getElementById('pkgError').style.display = 'block';
+      }
+    });
+
+    document.getElementById('withdrawForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      try {
+        const res = await fetch('/api/withdraw', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.fromEntries(formData))
+        });
+        const result = await res.json();
+        if (res.ok) {
+          document.getElementById('withdrawSuccess').textContent = result.message;
+          document.getElementById('withdrawSuccess').style.display = 'block';
+          fetchData();
+          fetchWithdrawals();
+        } else {
+          document.getElementById('withdrawError').textContent = result.error;
+          document.getElementById('withdrawError').style.display = 'block';
+        }
+      } catch (err) {
+        document.getElementById('withdrawError').textContent = 'Withdrawal failed';
+        document.getElementById('withdrawError').style.display = 'block';
+      }
+    });
+
+    async function fetchWithdrawals() {
+      const res = await fetch('/api/my-withdrawals', { headers: { 'Authorization': 'Bearer ' + token } });
+      const withdrawals = await res.json();
+      document.querySelector('#withdrawalsTable tbody').innerHTML = withdrawals.map(w => `<tr><td>${w.amount}</td><td>${w.phone}</td><td><span class="status ${w.status}">${w.status}</span></td><td>${new Date(w.created_at).toLocaleDateString()}</td></tr>`).join('');
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+    }
+
+    fetchData();
+    fetchWithdrawals();
+    setInterval(() => { fetchData(); fetchWithdrawals(); }, 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { fetchData(); fetchWithdrawals(); } });
+    window.addEventListener('focus', () => { fetchData(); fetchWithdrawals(); });
+  </script>
+</body>
+</html>

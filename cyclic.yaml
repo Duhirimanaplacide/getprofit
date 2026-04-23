@@ -1,0 +1,12 @@
+storage:
+  "/data": true
+
+build:
+  nodes: 14
+
+start: node server.js
+
+ignore:
+  - node_modules
+  - .git
+  - "*.db"

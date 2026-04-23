@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - GETPROFIT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+    body { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); min-height: 100vh; color: #fff; }
+    .dashboard { max-width: 1400px; margin: 0 auto; padding: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .logo { font-size: 28px; font-weight: 700; color: #00d4ff; text-decoration: none; }
+    .logout-btn { background: rgba(255,255,255,0.1); color: #fff; padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; }
+    .tabs { display: flex; gap: 10px; margin: 30px 0; }
+    .tab { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 12px 25px; border-radius: 8px; cursor: pointer; transition: all 0.3s; }
+    .tab.active { background: #00d4ff; color: #1a1a2e; border-color: #00d4ff; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .card { background: rgba(255,255,255,0.05); border-radius: 16px; padding: 25px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 30px; }
+    .card h3 { margin-bottom: 20px; color: #00d4ff; }
+    .table { width: 100%; border-collapse: collapse; }
+    .table th, .table td { padding: 15px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .table th { color: rgba(255,255,255,0.6); font-weight: 500; }
+    .status { padding: 5px 10px; border-radius: 5px; font-size: 12px; }
+    .status.pending { background: rgba(255,200,0,0.2); color: #ffc800; }
+    .status.approved { background: rgba(74,222,128,0.2); color: #4ade80; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 30px; }
+    .stat-box { background: rgba(255,255,255,0.05); padding: 20px; border-radius: 12px; text-align: center; }
+    .stat-box .number { font-size: 32px; font-weight: 700; color: #00d4ff; }
+    .stat-box .label { color: rgba(255,255,255,0.6); font-size: 14px; }
+    .approve-btn { background: #4ade80; color: #1a1a2e; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <header>
+      <a href="/" class="logo">GETPROFIT Admin</a>
+      <button class="logout-btn" onclick="logout()">Logout</button>
+    </header>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="number" id="totalUsers">0</div>
+        <div class="label">Total Users</div>
+      </div>
+      <div class="stat-box">
+        <div class="number" id="totalPackages">0</div>
+        <div class="label">Packages Sold</div>
+      </div>
+      <div class="stat-box">
+        <div class="number" id="totalPayments">0</div>
+        <div class="label">Total Payments</div>
+      </div>
+      <div class="stat-box">
+        <div class="number" id="pendingPayments">0</div>
+        <div class="label">Pending</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('users')">All Users</button>
+      <button class="tab" onclick="showTab('packages')">User Packages</button>
+      <button class="tab" onclick="showTab('payments')">Payments</button>
+      <button class="tab" onclick="showTab('withdrawals')">Withdrawals</button>
+      <button class="tab" onclick="showTab('bonus')">Give Bonus</button>
+    </div>
+    <div class="tab-content active" id="usersTab">
+      <div class="card">
+        <h3>All Registered Users</h3>
+        <table class="table">
+          <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>Balance</th><th>Bonus</th><th>Joined</th></tr></thead>
+          <tbody id="usersTable"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="tab-content" id="packagesTab">
+      <div class="card">
+        <h3>Packages Purchased by Users</h3>
+        <table class="table">
+          <thead><tr><th>User</th><th>Phone</th><th>Package</th><th>Price</th><th>Profit</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody id="userPackagesTable"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="tab-content" id="paymentsTab">
+      <div class="card">
+        <h3>All Payment Records - Approve to add bonus</h3>
+        <table class="table">
+          <thead><tr><th>User</th><th>Phone</th><th>Amount</th><th>Type</th><th>Code</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+          <tbody id="paymentsTable"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="tab-content" id="withdrawalsTab">
+      <div class="card">
+        <h3>Withdrawal Requests</h3>
+        <table class="table">
+          <thead><tr><th>User</th><th>Phone</th><th>Amount</th><th>Account</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+          <tbody id="withdrawalsTable"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="tab-content" id="bonusTab">
+      <div class="card">
+        <h3>Give Bonus to User (Promotion)</h3>
+        <div class="error" id="bonusError"></div>
+        <div class="success" id="bonusSuccess"></div>
+        <div class="form-group">
+          <label>Select User</label>
+          <select id="bonusUser" style="width:100%;padding:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.2);border-radius:8px;color:#fff;">
+            <option value="">Select user...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Bonus Amount (RWF)</label>
+          <input type="number" id="bonusAmount" placeholder="Enter bonus amount" style="width:100%;padding:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.2);border-radius:8px;color:#fff;">
+        </div>
+        <button class="btn" onclick="giveBonus()" style="background:#4ade80;color:#1a1a2e;padding:12px 25px;border:none;border-radius:8px;cursor:pointer;font-weight:600;">Give Bonus</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    let token = localStorage.getItem('token');
+    if (!token) window.location.href = '/login';
+    let user = JSON.parse(localStorage.getItem('user'));
+    if (!user.is_admin) window.location.href = '/dashboard';
+    function showTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById(tab + 'Tab').classList.add('active');
+    }
+    async function fetchData() {
+      const headers = { 'Authorization': 'Bearer ' + token };
+      const [usersRes, packagesRes, paymentsRes, withdrawalsRes] = await Promise.all([
+        fetch('/api/admin/users', { headers }),
+        fetch('/api/admin/user-packages', { headers }),
+        fetch('/api/admin/payments', { headers }),
+        fetch('/api/admin/withdrawals', { headers })
+      ]);
+      const users = await usersRes.json();
+      document.getElementById('totalUsers').textContent = users.length;
+      document.getElementById('usersTable').innerHTML = users.map(u => `<tr><td>${u.id}</td><td>${u.name}</td><td>${u.phone}</td><td>${u.email}</td><td>${u.balance}</td><td>${u.bonus_received ? 'Yes' : 'No'}</td><td>${new Date(u.created_at).toLocaleDateString()}</td></tr>`).join('');
+      const userPackages = await packagesRes.json();
+      document.getElementById('totalPackages').textContent = userPackages.length;
+      document.getElementById('userPackagesTable').innerHTML = userPackages.map(p => `<tr><td>${p.name}</td><td>${p.phone}</td><td>${p.package_name}</td><td>${p.price}</td><td>${p.profit_amount}</td><td>${new Date(p.purchase_date).toLocaleDateString()}</td><td>${p.status}</td></tr>`).join('');
+      const payments = await paymentsRes.json();
+      document.getElementById('totalPayments').textContent = payments.length;
+      document.getElementById('pendingPayments').textContent = payments.filter(p => p.status === 'pending').length;
+      document.getElementById('paymentsTable').innerHTML = payments.map(pay => `<tr><td>${pay.name}</td><td>${pay.phone}</td><td>${pay.amount}</td><td>${pay.payment_type}</td><td>${pay.payment_code}</td><td><span class="status ${pay.status}">${pay.status}</span></td><td>${new Date(pay.created_at).toLocaleDateString()}</td><td>${pay.status === 'pending' ? '<button class="approve-btn" onclick="approvePayment(' + pay.id + ',' + pay.user_id + ')">Approve</button>' : '-'}</td></tr>`).join('');
+      const withdrawals = await withdrawalsRes.json();
+      document.getElementById('withdrawalsTable').innerHTML = withdrawals.map(w => `<tr><td>${w.name}</td><td>${w.user_phone}</td><td>${w.amount}</td><td>${w.phone}</td><td><span class="status ${w.status}">${w.status}</span></td><td>${new Date(w.created_at).toLocaleDateString()}</td><td>${w.status === 'pending' ? '<button class="approve-btn" onclick="approveWithdrawal(' + w.id + ')">Approve</button>' : '-'}</td></tr>`).join('');
+    }
+    async function approvePayment(id, userId) {
+      if (!confirm('Approve this payment? 2000 RWF bonus will be added.')) return;
+      await fetch('/api/admin/approve-payment', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payment_id: id, user_id: userId })
+      });
+      fetchData();
+    }
+    async function approveWithdrawal(id) {
+      if (!confirm('Approve this withdrawal?')) return;
+      await fetch('/api/admin/approve-withdrawal', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ withdrawal_id: id })
+      });
+      fetchData();
+    }
+    async function giveBonus() {
+      const userId = document.getElementById('bonusUser').value;
+      const amount = document.getElementById('bonusAmount').value;
+      if (!userId || !amount || amount <= 0) {
+        document.getElementById('bonusError').textContent = 'Please select user and enter amount';
+        document.getElementById('bonusError').style.display = 'block';
+        return;
+      }
+      const res = await fetch('/api/admin/give-bonus', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: userId, amount: amount })
+      });
+      const result = await res.json();
+      if (res.ok) {
+        document.getElementById('bonusSuccess').textContent = result.message;
+        document.getElementById('bonusSuccess').style.display = 'block';
+        document.getElementById('bonusAmount').value = '';
+        fetchData();
+      } else {
+        document.getElementById('bonusError').textContent = result.error;
+        document.getElementById('bonusError').style.display = 'block';
+      }
+    }
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+    }
+    fetchData();
+    async function loadBonusUsers() {
+      const headers = { 'Authorization': 'Bearer ' + token };
+      const res = await fetch('/api/admin/users', { headers });
+      const users = await res.json();
+      document.getElementById('bonusUser').innerHTML = '<option value="">Select user...</option>' + users.map(u => '<option value="' + u.id + '">' + u.name + ' - ' + u.phone + '</option>').join('');
+    }
+    loadBonusUsers();
+  </script>
+</body>
+</html>
